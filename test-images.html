@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Images Test</title>
+    <style>
+        .piece-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 60px);
+            gap: 10px;
+            margin: 20px;
+        }
+        .piece {
+            width: 60px;
+            height: 60px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chess Piece Images Test</h1>
+    <div id="output"></div>
+    <div class="piece-grid" id="pieceGrid"></div>
+
+    <script>
+        const pieces = ['wP', 'wR', 'wN', 'wB', 'wQ', 'wK', 'bP', 'bR', 'bN', 'bB', 'bQ', 'bK'];
+        const unicodePieces = {
+            'wP': '♙', 'wR': '♖', 'wN': '♘', 'wB': '♗', 'wQ': '♕', 'wK': '♔',
+            'bP': '♟', 'bR': '♜', 'bN': '♞', 'bB': '♝', 'bQ': '♛', 'bK': '♚'
+        };
+
+        function log(message) {
+            document.getElementById('output').innerHTML += '<div>' + message + '</div>';
+            console.log(message);
+        }
+
+        function testImage(piece) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    log(`✅ ${piece} loaded successfully`);
+                    resolve(true);
+                };
+                img.onerror = () => {
+                    log(`❌ ${piece} failed to load`);
+                    resolve(false);
+                };
+                img.src = `img/chess/${piece}.svg`;
+            });
+        }
+
+        async function testAllImages() {
+            log('Testing chess piece images...');
+
+            for (const piece of pieces) {
+                const success = await testImage(piece);
+                const div = document.createElement('div');
+                div.className = 'piece';
+                div.innerHTML = success ? `<img src="img/chess/${piece}.svg" width="50" height="50">` : unicodePieces[piece] || piece;
+                document.getElementById('pieceGrid').appendChild(div);
+            }
+        }
+
+        // Run test when page loads
+        testAllImages();
+    </script>
+</body>
+</html>

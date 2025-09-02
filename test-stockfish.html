@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stockfish Test</title>
+</head>
+<body>
+    <h1>Stockfish Test</h1>
+    <div id="output"></div>
+    <button onclick="testStockfish()">Test Stockfish</button>
+
+    <script src="stockfish.js"></script>
+    <script>
+        function log(message) {
+            document.getElementById('output').innerHTML += '<div>' + message + '</div>';
+            console.log(message);
+        }
+
+        function testStockfish() {
+            log('Testing Stockfish Worker...');
+
+            try {
+                // Test simplified Stockfish Web Worker
+                const stockfishBlob = new Blob([`
+                    // Simple chess engine for basic functionality
+                    let isReady = false;
+
+                    onmessage = function(event) {
+                      const command = event.data;
+                      console.log('Stockfish Worker received:', command);
+
+                      if (command === 'uci') {
+                        postMessage('uciok');
+                        isReady = true;
+                      } else if (command.startsWith('position')) {
+                        // Store position (simplified)
+                        console.log('Position set');
+                      } else if (command.startsWith('go')) {
+                        // Simulate thinking and return a random legal move
+                        setTimeout(() => {
+                          // For demo purposes, return a simple move
+                          const possibleMoves = ['e2e4', 'd2d4', 'g1f3', 'b1c3'];
+                          const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+                          postMessage('bestmove ' + randomMove);
+                        }, 1000);
+                      }
+                    };
+
+                    // Signal ready
+                    postMessage('ready');
+                `], { type: 'application/javascript' });
+
+                const stockfishUrl = URL.createObjectURL(stockfishBlob);
+                const worker = new Worker(stockfishUrl);
+
+                worker.onmessage = function(event) {
+                    log('Worker: ' + event.data);
+                };
+
+                worker.postMessage('uci');
+                log('Worker UCI command sent');
+
+            } catch (error) {
+                log('Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

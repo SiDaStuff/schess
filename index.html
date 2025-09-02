@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schess</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- Add console logging for debugging -->
+<script>
+  // Override console.log to also show in an on-screen debug panel
+  const originalLog = console.log;
+  const originalError = console.error;
+  const originalWarn = console.warn;
+
+  console.log = function(...args) {
+    originalLog.apply(console, args);
+    logToDebugPanel('LOG', ...args);
+  };
+
+  console.error = function(...args) {
+    originalError.apply(console, args);
+    logToDebugPanel('ERROR', ...args);
+  };
+
+  console.warn = function(...args) {
+    originalWarn.apply(console, args);
+    logToDebugPanel('WARN', ...args);
+  };
+
+  function logToDebugPanel(level, ...args) {
+    const debugPanel = document.getElementById('debug-panel');
+    if (debugPanel) {
+      const message = `[${level}] ${args.join(' ')}`;
+      debugPanel.innerHTML += '<div>' + message + '</div>';
+      debugPanel.scrollTop = debugPanel.scrollHeight;
+    }
+  }
+
+  // Add debug panel toggle
+  window.addEventListener('load', () => {
+    const debugToggle = document.createElement('button');
+    debugToggle.innerText = 'Toggle Debug';
+    debugToggle.style.position = 'fixed';
+    debugToggle.style.top = '10px';
+    debugToggle.style.right = '10px';
+    debugToggle.style.zIndex = '1000';
+    debugToggle.onclick = () => {
+      const panel = document.getElementById('debug-panel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    };
+    document.body.appendChild(debugToggle);
+
+    const debugPanel = document.createElement('div');
+    debugPanel.id = 'debug-panel';
+    debugPanel.style.position = 'fixed';
+    debugPanel.style.top = '40px';
+    debugPanel.style.right = '10px';
+    debugPanel.style.width = '300px';
+    debugPanel.style.height = '200px';
+    debugPanel.style.background = 'rgba(0,0,0,0.8)';
+    debugPanel.style.color = 'white';
+    debugPanel.style.padding = '10px';
+    debugPanel.style.overflow = 'auto';
+    debugPanel.style.fontSize = '12px';
+    debugPanel.style.display = 'none';
+    debugPanel.style.zIndex = '999';
+    document.body.appendChild(debugPanel);
+  });
+</script>
+
+  <!-- jQuery (required for Chessboard.js) -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <!-- Chessboard.js -->
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+  <!-- Chess.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+  <!-- Socket.IO -->
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <!-- Elo rating system (built-in, no external dependency) -->
+  <!-- Stockfish.js removed - handled dynamically in app.js -->
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- Toastify for notifications -->
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+<script src="app.js" defer></script>
+</head>
+<body>
+<h1>
+  <img src="logo.png" alt="Schess" style="height: 40px; vertical-align: middle; margin-right: 10px;">
+  Schess
+</h1>
+
+<div id="auth">
+  <div id="auth-toggle">
+    <button id="showLoginBtn" class="auth-toggle-btn active">Login</button>
+    <button id="showRegisterBtn" class="auth-toggle-btn">Register</button>
+  </div>
+
+  <div id="loginForm" class="auth-form">
+    <h2>Login</h2>
+    <input id="loginEmail" type="email" placeholder="Email" required>
+    <input id="loginPassword" type="password" placeholder="Password" required>
+    <button id="loginBtn" class="auth-btn">Login</button>
+  </div>
+
+  <div id="registerForm" class="auth-form" style="display: none;">
+    <h2>Register</h2>
+    <input id="registerUsername" type="text" placeholder="Username" required>
+    <input id="registerEmail" type="email" placeholder="Email" required>
+    <input id="registerPassword" type="password" placeholder="Password" required>
+    <button id="registerBtn" class="auth-btn">Register</button>
+  </div>
+</div>
+
+<div id="game" style="display:none;">
+  <div id="user-controls" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div id="user-profile" style="display: none;">
+      <span id="user-rating-display" class="user-rating"></span>
+    </div>
+    <button id="logoutBtn" class="logout-btn" style="display: none;">Logout</button>
+  </div>
+
+  <div id="mode-selection">
+    <h3>Choose Game Mode</h3>
+    <div class="mode-buttons">
+      <button id="practiceModeBtn" class="mode-btn">Practice vs Computer</button>
+      <button id="multiplayerModeBtn" class="mode-btn active">Multiplayer</button>
+      <button id="puzzlesModeBtn" class="mode-btn">Puzzles</button>
+    </div>
+  </div>
+
+  <div id="practice-setup" style="display:none;">
+    <h3>Select Difficulty Level</h3>
+    <div id="difficultyControls">
+      <button class="difficulty-btn" data-level="1">Beginner</button>
+      <button class="difficulty-btn" data-level="5">Intermediate</button>
+      <button class="difficulty-btn" data-level="10">Advanced</button>
+      <button class="difficulty-btn" data-level="15">Expert</button>
+      <button class="difficulty-btn" data-level="20">Master</button>
+    </div>
+    <button id="startPracticeBtn" style="display:none;">Start Practice Game</button>
+  </div>
+
+  <div id="matchmaking">
+    <h3>Select Time Control</h3>
+    <div id="timeControls">
+      <button class="time-control-btn" data-time="1+0">1+0</button>
+      <button class="time-control-btn" data-time="2+1">2+1</button>
+      <button class="time-control-btn" data-time="3+0">3+0</button>
+      <button class="time-control-btn" data-time="3+2">3+2</button>
+      <button class="time-control-btn" data-time="5+0">5+0</button>
+      <button class="time-control-btn" data-time="5+3">5+3</button>
+      <button class="time-control-btn" data-time="10+0">10+0</button>
+      <button class="time-control-btn" data-time="10+5">10+5</button>
+      <button class="time-control-btn" data-time="15+10">15+10</button>
+      <button class="time-control-btn" data-time="30+0">30+0</button>
+      <button class="time-control-btn" data-time="30+20">30+20</button>
+    </div>
+    <button id="joinQueueBtn" style="display:none;">Join Auto-Match</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="game-layout">
+    <div id="left-panel">
+      <div id="move-history-panel" style="display:none;">
+        <h4>Move History</h4>
+        <div id="move-history"></div>
+      </div>
+
+
+
+      <div id="puzzles-panel" style="display:none;">
+        <h4>Lichess Puzzles</h4>
+        <div id="puzzle-info">
+          <p>Click "Load Puzzle" to get a tactical puzzle from Lichess.org</p>
+          <p>These puzzles are rated by difficulty and cover various tactical themes.</p>
+        </div>
+        <div style="text-align: center; margin-top: 15px;">
+          <button id="loadPuzzleBtn" style="margin-right: 10px;">Load Puzzle</button>
+          <button id="hintBtn" style="display:none;">Get Hint</button>
+        </div>
+      </div>
+
+
+    </div>
+
+    <div id="center-panel">
+      <div id="board" style="width:400px;margin:20px auto;"></div>
+      <div id="timer">Time Left: 05:00 | 05:00</div>
+      <div id="analysis"></div>
+      <div id="game-controls">
+        <button id="newGameBtn" style="display:none;">New Game</button>
+        <button id="resignBtn" style="display:none;">Resign</button>
+        <button id="drawBtn" style="display:none;">Offer Draw</button>
+        <button id="exportGameBtn" style="display:none;">Export PGN</button>
+      </div>
+    </div>
+
+    <div id="right-panel">
+      <div id="settings-panel">
+        <h4>Settings</h4>
+        <div class="setting-group">
+          <label>Sound:</label>
+          <input type="checkbox" id="soundEnabled" checked>
+        </div>
+      </div>
+
+      <div id="opening-explorer" style="display:none;">
+        <h4>Opening Explorer</h4>
+        <div id="opening-stats"></div>
+        <button id="exploreBtn">Explore Opening</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
